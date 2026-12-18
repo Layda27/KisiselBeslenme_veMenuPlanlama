@@ -1,0 +1,14 @@
+# Derleme çıktıları
+out/
+*.class
+
+# IntelliJ ayarları (herkesin bilgisayarına özel)
+.idea/
+*.iml
+
+# Kullanıcıya özel kayıtlar (herkesin kendi profili/menüsü)
+veri/profil.txt
+veri/menu.txt
+
+# macOS
+.DS_Store

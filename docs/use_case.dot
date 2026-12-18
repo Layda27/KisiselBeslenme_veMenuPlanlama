@@ -1,0 +1,33 @@
+digraph UseCase {
+  rankdir=LR; nodesep=0.3; ranksep=1.1;
+  node [fontname="DejaVu Sans" fontsize=11];
+  edge [fontname="DejaVu Sans" fontsize=9 arrowhead=none];
+
+  Kullanici [shape=none label=<<table border="0"><tr><td><font point-size="34">🧍</font></td></tr><tr><td><b>Kullanıcı</b></td></tr></table>>];
+  Dosya [shape=none label=<<table border="0"><tr><td><font point-size="34">🗄</font></td></tr><tr><td><b>Dosya Sistemi</b></td></tr></table>>];
+
+  subgraph cluster_sistem {
+    label=<<b>Kişisel Beslenme ve Menü Planlama Sistemi</b>>; fontname="DejaVu Sans"; style=rounded; color="#555555"; margin=18;
+    node [shape=ellipse style=filled fillcolor="#FFF7E6" color="#C08A2E" width=2.6];
+    UC1 [label="Profil oluştur / güncelle"];
+    UC2 [label="BMI ve günlük kalori\nihtiyacını görüntüle"];
+    UC3 [label="Besin ara / listele"];
+    UC4 [label="Öğüne besin ekle"];
+    UC5 [label="Otomatik menü önerisi al"];
+    UC6 [label="Günlük menü özetini\ngörüntüle"];
+    UC7 [label="Menüyü temizle"];
+    UC8 [label="Menüyü kaydet"];
+    UCa [label="Girdiyi doğrula", fillcolor="#F0F0F0", color="#888888"];
+    UCb [label="Kalori hesapla", fillcolor="#F0F0F0", color="#888888"];
+    UCc [label="Besinleri dosyadan yükle", fillcolor="#F0F0F0", color="#888888"];
+  }
+
+  Kullanici -> {UC1 UC2 UC3 UC4 UC5 UC6 UC7 UC8};
+  UC1 -> UCa [style=dashed arrowhead=vee label="«include»"];
+  UC4 -> UCa [style=dashed arrowhead=vee label="«include»"];
+  UC2 -> UCb [style=dashed arrowhead=vee label="«include»"];
+  UC5 -> UCb [style=dashed arrowhead=vee label="«include»"];
+  UC6 -> UCb [style=dashed arrowhead=vee label="«include»"];
+  UC3 -> UCc [style=dashed arrowhead=vee label="«include»"];
+  UC8 -> Dosya; UCc -> Dosya;
+}
