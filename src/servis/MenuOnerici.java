@@ -38,7 +38,7 @@ public class MenuOnerici {
     /** Hangi öğüne hangi kategoriler uygun? */
     private String[] uygunKategoriler(Ogun ogun) {
         switch (ogun.getAd()) {
-            case "Kahvaltı":  return new String[]{"Kahvaltılık", "Süt Ürünü", "Tahıl", "Meyve"};
+            case "Kahvaltı":  return new String[]{"Kahvaltılık", "Süt Ürünü", "Meyve"};
             case "Ara Öğün":  return new String[]{"Meyve", "Atıştırmalık", "Süt Ürünü"};
             default:          return new String[]{"Et", "Sebze", "Tahıl", "Baklagil"};
         }
@@ -53,13 +53,17 @@ public class MenuOnerici {
         if (adaylar.isEmpty()) return;
 
         int deneme = 0;
-        while (ogun.toplamKalori() < hedef * 0.95 && deneme < 20) {
+
+        // KRİTER 13 - Polymorphism
+        while (ogun.toplamKalori() < hedef * 0.95 && ogun.getKalemler().size() < ogun.onerilenBesinSayisi() && deneme < 20) {
             Besin b = adaylar.get(rastgele.nextInt(adaylar.size()));
+            deneme++;
+            if (ogun.iceriyorMu(b)) continue;
             double kalan = hedef - ogun.toplamKalori();
             // Kalan kaloriyi doldurmak için gereken gram, en fazla 200 g
             double gram = Math.min(200, Math.max(30, kalan / b.getKalori() * 100));
             gram = Math.round(gram / 10.0) * 10; // 10'un katına yuvarla
-            deneme++;
+
             // Hedefi %10'dan fazla aşacaksa bu besini atla, başkasını dene
             if (ogun.toplamKalori() + b.kaloriHesapla(gram) > hedef * 1.10) {
                 continue;

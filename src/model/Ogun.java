@@ -31,6 +31,9 @@ public abstract class Ogun implements Hesaplanabilir {
      */
     public abstract double kaloriPayi();
 
+    public abstract int onerilenBesinSayisi();
+
+
     /** Günlük ihtiyaca göre bu öğün için hedef kalori. */
     public double hedefKalori(double gunlukKalori) {
         return gunlukKalori * kaloriPayi();
@@ -60,6 +63,13 @@ public abstract class Ogun implements Hesaplanabilir {
 
     public void temizle() {
         kalemler.clear();
+    }
+    // Aynı öğünde aynı besinin tekrarını engellemek için
+    public boolean iceriyorMu(Besin besin) {
+        for (OgunKalemi k : kalemler) {
+            if (k.getBesin() == besin) return true;
+        }
+        return false;
     }
 
     // KRİTER 12: Interface metotlarının gövdesi

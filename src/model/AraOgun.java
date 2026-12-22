@@ -20,6 +20,11 @@ public class AraOgun extends Ogun {
     }
 
     @Override
+    public int onerilenBesinSayisi() {
+        return 2;
+    }
+
+    @Override
     public String toString() {
         return "[Ara] " + super.toString();
     }

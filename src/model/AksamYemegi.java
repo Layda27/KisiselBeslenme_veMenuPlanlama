@@ -20,6 +20,10 @@ public class AksamYemegi extends Ogun {
     }
 
     @Override
+    public int onerilenBesinSayisi() {
+        return 3;
+    }
+    @Override
     public String toString() {
         return "[Akşam] " + super.toString();
     }

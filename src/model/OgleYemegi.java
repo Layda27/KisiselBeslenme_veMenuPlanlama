@@ -20,6 +20,11 @@ public class OgleYemegi extends Ogun {
     }
 
     @Override
+    public int onerilenBesinSayisi() {
+        return 3;
+    }
+
+    @Override
     public String toString() {
         return "[Öğle] " + super.toString();
     }

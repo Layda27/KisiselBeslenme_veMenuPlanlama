@@ -20,6 +20,11 @@ public class Kahvalti extends Ogun {
     }
 
     @Override
+    public int onerilenBesinSayisi() {
+        return 4;
+    }
+
+    @Override
     public String toString() {
         return "[Sabah] " + super.toString();
     }

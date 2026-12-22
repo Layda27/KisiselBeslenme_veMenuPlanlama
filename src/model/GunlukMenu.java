@@ -108,4 +108,11 @@ public class GunlukMenu implements Hesaplanabilir, Kaydedilebilir {
             }
         }
     }
+
+
+    public boolean hedefeUygunMu(double hedef) {
+        double fark = Math.abs(toplamKalori() - hedef);
+        return fark <= hedef * 0.10;
+    }
+
 }
