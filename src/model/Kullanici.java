@@ -1,4 +1,5 @@
 package model;
+import istisna.GecersizDegerException;
 
 public class Kullanici {
 
