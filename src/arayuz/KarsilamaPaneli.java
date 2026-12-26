@@ -69,10 +69,13 @@ public class KarsilamaPaneli extends JPanel {
 
     private JPanel oneriler() {
         String[][] metinler = {
+                {"Su içmeyi unutma", "En az 2 litre su sindirimi kolaylaştırır, cildi korur ve zihinsel odaklanmayı arttırır."},
+                {"Öğünleri atlama", "Kısa vadede kilo vermeye yardımcı olmasına rağmen ciddi sağlık problemlerine yol açabilir."},
+                {"Yemeği yavaş ye", "Böylece sindirimi kolaylaştırır ve tokluk hissini arttırırsın."},
                 {"Tabağının yarısı sebze ve meyve", "Kalan yarıyı tahıl ve proteine ayırmak, porsiyonu tartmadan dengelemenin kolay yoludur."},
                 {"Alışverişe listeyle çık", "Haftalık menünden çıkan liste, hem israfı hem de plansız atıştırmalıkları azaltır."},
                 {"Haftada bir ölç, her gün değil", "Kilo gün içinde bile değişir. Haftada bir, aynı saatte tartılmak gidişatı daha iyi gösterir."}};
-        JPanel satir = new JPanel(new GridLayout(1, 3, 16, 0));
+        JPanel satir = new JPanel(new GridLayout(2, 3, 16, 16));
         satir.setOpaque(false);
         satir.setAlignmentX(LEFT_ALIGNMENT);
         for (String[] m : metinler) {
