@@ -2,23 +2,25 @@ package model;
 
 /**
  * Bir öğündeki tek bir satır: "150 g yulaf" gibi.
- * Sorumlu: 4. Kişi (Öğün ve Menü)
+ * KRİTER 12 - Hesaplanabilir interface'ini uygular.
  */
-public class OgunKalemi {
+public class OgunKalemi implements Hesaplanabilir {
 
-    private Besin besin;
-    private double gram;
+    private final Besin besin;
+    private final double gram;
 
     public OgunKalemi(Besin besin, double gram) {
         this.besin = besin;
         this.gram = gram;
     }
 
-    public double kalori() {
+    @Override
+    public double toplamKalori() {
         return besin.kaloriHesapla(gram);
     }
 
-    public double protein() {
+    @Override
+    public double toplamProtein() {
         return besin.proteinHesapla(gram);
     }
 
@@ -27,6 +29,6 @@ public class OgunKalemi {
 
     @Override
     public String toString() {
-        return String.format("%s - %.0f g (%.0f kcal)", besin.getAd(), gram, kalori());
+        return String.format("%s - %.0f g (%.0f kcal)", besin.getAd(), gram, toplamKalori());
     }
 }

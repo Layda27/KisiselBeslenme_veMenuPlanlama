@@ -1,150 +1,279 @@
 package arayuz;
 
 import istisna.GecersizDegerException;
-import model.Besin;
+import model.AlisverisListesi;
 import model.GunlukMenu;
-import model.Kullanici;
+import model.HaftalikPlan;
+import model.HazirMenu;
 import model.Ogun;
 import model.OgunKalemi;
 import servis.MenuOnerici;
 import veri.BesinDeposu;
+import veri.Oturum;
 
 import javax.swing.*;
 import java.awt.*;
-import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 /**
- * Besin arama + günlük menü oluşturma ekranı.
- * Sorumlu: 5. Kişi (Arayüz)
+ * Haftalık menü: üstte günler, altta seçili günün dört öğünü.
  *
- * KRİTER 15 - Arayüz tasarımı
- * KRİTER 14 - Hata yakalama
+ * KRİTER 14 - Hata yakalama, KRİTER 15 - Arayüz tasarımı
  */
-public class MenuPaneli extends JPanel {
+public class MenuPaneli extends Sayfa {
 
-    private final BesinDeposu depo;
-    private final GunlukMenu menu;
-    private final Kullanici kullanici;
+    private final UygulamaPaneli uygulama;
+    private final Oturum oturum;
+    private final BesinDeposu besinler;
+    private final String besinDosyasi;
     private final MenuOnerici onerici;
-    private final String menuDosyasi;
 
-    private final JTextField aramaAlani = new JTextField(12);
-    private final DefaultListModel<Besin> besinListeModeli = new DefaultListModel<>();
-    private final JList<Besin> besinListesi = new JList<>(besinListeModeli);
-    private final JComboBox<String> ogunKutusu = new JComboBox<>();
-    private final JTextField gramAlani = new JTextField("100", 5);
-    private final JTextArea menuAlani = new JTextArea();
+    private final ArrayList<Dugme> gunDugmeleri = new ArrayList<>();
+    private final JPanel ogunler = new JPanel(new GridLayout(2, 2, 16, 16));
+    private final JLabel hedefYazisi = Tema.metin(" ");
+    private final HedefCubugu hedefCubugu = new HedefCubugu();
+    private int seciliGun = LocalDate.now().getDayOfWeek().getValue() - 1; // bugün açık gelsin
 
-    public MenuPaneli(BesinDeposu depo, GunlukMenu menu, Kullanici kullanici, String menuDosyasi) {
-        this.depo = depo;
-        this.menu = menu;
-        this.kullanici = kullanici;
-        this.menuDosyasi = menuDosyasi;
-        this.onerici = new MenuOnerici(depo);
+    public MenuPaneli(UygulamaPaneli uygulama, Oturum oturum, BesinDeposu besinler, String besinDosyasi) {
+        this.uygulama = uygulama;
+        this.oturum = oturum;
+        this.besinler = besinler;
+        this.besinDosyasi = besinDosyasi;
+        this.onerici = new MenuOnerici(besinler);
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        // ---- Sol: besin arama ----
-        JPanel sol = new JPanel(new BorderLayout(5, 5));
-        JPanel aramaSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        aramaSatiri.add(new JLabel("Ara:"));
-        aramaSatiri.add(aramaAlani);
-        aramaAlani.addActionListener(e -> listeyiGuncelle());
-        JButton araButonu = new JButton("Ara");
-        araButonu.addActionListener(e -> listeyiGuncelle());
-        aramaSatiri.add(araButonu);
-        sol.add(aramaSatiri, BorderLayout.NORTH);
-        sol.add(new JScrollPane(besinListesi), BorderLayout.CENTER);
-        sol.setPreferredSize(new Dimension(300, 400));
-
-        // ---- Orta: ekleme kontrolleri ----
-        for (Ogun o : menu.getOgunler()) ogunKutusu.addItem(o.getAd());
-        JPanel kontroller = new JPanel(new GridLayout(0, 1, 5, 5));
-        kontroller.add(new JLabel("Öğün:"));
-        kontroller.add(ogunKutusu);
-        kontroller.add(new JLabel("Gram:"));
-        kontroller.add(gramAlani);
-        kontroller.add(buton("Menüye Ekle →", this::besinEkle));
-        kontroller.add(buton("Otomatik Öner", this::otomatikOner));
-        kontroller.add(buton("Menüyü Temizle", this::temizle));
-        kontroller.add(buton("Menüyü Kaydet", this::kaydet));
-        JPanel orta = new JPanel(new BorderLayout());
-        orta.add(kontroller, BorderLayout.NORTH);
-
-        // ---- Sağ: menü görünümü ----
-        menuAlani.setEditable(false);
-        menuAlani.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-
-        add(sol, BorderLayout.WEST);
-        add(orta, BorderLayout.CENTER);
-        add(new JScrollPane(menuAlani), BorderLayout.EAST);
-        ((JScrollPane) getComponent(2)).setPreferredSize(new Dimension(420, 400));
-
-        listeyiGuncelle();
-        menuyuGoster();
+        add(Tema.iki(Tema.baslik("Haftalık menüm"), Tema.yatay(8,
+                new Dugme("Haftayı otomatik doldur", Dugme.Tur.CERCEVE, this::haftayiDoldur),
+                new Dugme("Haftayı alacaklarıma ekle", Dugme.Tur.DOLU, this::haftayiAlacaklaraEkle))));
+        add(Tema.bosluk(20));
+        add(gunSatiri());
+        add(Tema.bosluk(16));
+        add(gunOzeti());
+        add(Tema.bosluk(16));
+        ogunler.setOpaque(false);
+        ogunler.setAlignmentX(LEFT_ALIGNMENT);
+        add(ogunler);
+        add(Box.createVerticalGlue());
     }
 
-    /** Buton oluşturmayı tek yerde topladık (KRİTER 3). */
-    private JButton buton(String yazi, Runnable is) {
-        JButton b = new JButton(yazi);
-        b.addActionListener(e -> is.run());
-        return b;
+    private JPanel gunSatiri() {
+        JPanel satir = new JPanel(new GridLayout(1, 7, 8, 0));
+        satir.setOpaque(false);
+        satir.setAlignmentX(LEFT_ALIGNMENT);
+        for (int i = 0; i < HaftalikPlan.GUNLER.length; i++) {
+            int gun = i;
+            Dugme d = new Dugme("", Dugme.Tur.CERCEVE, () -> {
+                seciliGun = gun;
+                yenile();
+            });
+            gunDugmeleri.add(d);
+            satir.add(d);
+        }
+        return satir;
     }
 
-    private void listeyiGuncelle() {
-        besinListeModeli.clear();
-        ArrayList<Besin> sonuc = depo.ara(aramaAlani.getText().trim());
-        for (Besin b : sonuc) besinListeModeli.addElement(b);
+    private JPanel gunOzeti() {
+        Kart kart = new Kart(new BorderLayout(20, 10), 16);
+        kart.add(hedefYazisi, BorderLayout.CENTER);
+        kart.add(Tema.yatay(4,
+                new Dugme("Bu günü öner", Dugme.Tur.CERCEVE, this::gunuDoldur),
+                new Dugme("Günü alacaklarıma ekle", Dugme.Tur.CERCEVE, this::gunuAlacaklaraEkle),
+                new Dugme("Günü temizle", Dugme.Tur.SADE, this::gunuTemizle)), BorderLayout.EAST);
+        kart.add(hedefCubugu, BorderLayout.SOUTH);
+        return kart;
     }
 
-    private void besinEkle() {
-        try {
-            double gram = Double.parseDouble(gramAlani.getText().trim().replace(',', '.'));
-            Ogun secili = menu.ogunGetir(ogunKutusu.getSelectedIndex());
-            secili.besinEkle(besinListesi.getSelectedValue(), gram);
-            menuyuGoster();
-        } catch (NumberFormatException e) {
-            hataGoster("Gram alanına sayı girin.");
-        } catch (GecersizDegerException e) {
-            hataGoster(e.getMessage());
+    private GunlukMenu gun() { return oturum.getPlan().gunGetir(seciliGun); }
+    private double hedef() { return oturum.getKullanici().gunlukKaloriIhtiyaci(); }
+
+    @Override
+    public void yenile() {
+        for (int i = 0; i < gunDugmeleri.size(); i++) {
+            double kalori = oturum.getPlan().gunGetir(i).toplamKalori();
+            gunDugmeleri.get(i).setText("<html><center>" + HaftalikPlan.GUNLER[i] + "<br>"
+                    + (kalori == 0 ? "boş" : String.format("%.0f kcal", kalori)) + "</center></html>");
+            gunDugmeleri.get(i).setSecili(i == seciliGun);
+        }
+        hedefiGoster();
+        ogunler.removeAll();
+        for (int i = 0; i < gun().getOgunler().size(); i++) ogunler.add(ogunKarti(i));
+        revalidate();
+        repaint();
+    }
+
+    private void hedefiGoster() {
+        double toplam = gun().toplamKalori(), hedef = hedef();
+        String durum;
+        if (toplam == 0) durum = "bu gün henüz boş";
+        else if (gun().hedefeUygunMu(hedef)) durum = "hedefine uygun";
+        else if (toplam < hedef) durum = String.format("hedefinin %.0f kcal altında", hedef - toplam);
+        else durum = String.format("hedefinin %.0f kcal üstünde", toplam - hedef);
+        hedefYazisi.setText(String.format("<html><b>%.0f / %.0f kcal</b>, %s. Protein %.0f g.</html>",
+                toplam, hedef, durum, gun().toplamProtein()));
+        hedefCubugu.goster(toplam / hedef, toplam <= hedef * 1.10);
+    }
+
+    // ---------------- ÖĞÜN KARTLARI ----------------
+
+    private Kart ogunKarti(int sira) {
+        Ogun ogun = gun().ogunGetir(sira);
+        HazirMenu buOgun = ogunuMenuyeCevir(sira, "");
+
+        JPanel ust = Tema.iki(Tema.dikey(Tema.altBaslik(ogun.getAd()),
+                        Tema.soluk(String.format("%.0f / %.0f kcal", ogun.toplamKalori(), ogun.hedefKalori(hedef())))),
+                ogun.getKalemler().isEmpty() ? null : new KalpDugmesi(false, () -> ogunuFavorile(sira)));
+
+        JPanel liste = Tema.dikey();
+        for (int i = 0; i < buOgun.getKalemler().size(); i++) {
+            liste.add(kalemSatiri(ogun, i));
+            liste.add(Tema.bosluk(8));
+        }
+        if (buOgun.getKalemler().isEmpty()) liste.add(Tema.soluk("Bu öğünde henüz besin yok."));
+
+        JPanel alt = Tema.yatay(6, new Dugme("Besin ekle", Dugme.Tur.CERCEVE, () -> besinSec(ogun)));
+        if (!ogun.getKalemler().isEmpty()) {
+            alt.add(new Dugme("Hepsini alacaklarıma ekle", Dugme.Tur.SADE, () -> {
+                for (OgunKalemi k : ogun.getKalemler()) oturum.getAlacaklar().ekle(k);
+                uygulama.kaydet(ogun.getAd() + " alacaklarına eklendi");
+            }));
+        }
+
+        Kart kart = new Kart(new BorderLayout(0, 14), 18);
+        kart.add(ust, BorderLayout.NORTH);
+        JPanel yukari = new JPanel(new BorderLayout()); // satırlar aşağı doğru esnemesin
+        yukari.setOpaque(false);
+        yukari.add(liste, BorderLayout.NORTH);
+        kart.add(yukari, BorderLayout.CENTER);
+        kart.add(alt, BorderLayout.SOUTH);
+        return kart;
+    }
+
+    private JPanel kalemSatiri(Ogun ogun, int index) {
+        OgunKalemi kalem = ogun.getKalemler().get(index);
+        return Tema.iki(MenuKarti.besinSatiri(kalem), Tema.yatay(0,
+                new Dugme("Alacaklara", Dugme.Tur.SADE, () -> {
+                    oturum.getAlacaklar().ekle(kalem); // KRİTER 9 - Overloading: tek besin alan hali
+                    uygulama.kaydet(kalem.getBesin().getAd() + " alacaklarına eklendi");
+                }),
+                new Dugme("Sil", Dugme.Tur.SADE, () -> {
+                    ogun.besinCikar(index);
+                    degisti(kalem.getBesin().getAd() + " menüden çıkarıldı");
+                })));
+    }
+
+    private void besinSec(Ogun ogun) {
+        Window sahip = SwingUtilities.getWindowAncestor(this);
+        new BesinSecPenceresi(sahip, ogun.getAd(), besinler, besinDosyasi, (besin, gram) -> {
+            try {
+                ogun.besinEkle(besin, gram);
+                degisti(besin.getAd() + " eklendi");
+                return true;
+            } catch (GecersizDegerException e) {
+                Tema.hataGoster(this, e.getMessage());
+                return false;
+            }
+        }).ac();
+        yenile(); // pencerede yeni resim seçilmiş olabilir
+    }
+
+    private HazirMenu ogunuMenuyeCevir(int sira, String ad) {
+        ArrayList<OgunKalemi> kalemler = gun().ogunGetir(sira).getKalemler();
+        String resim = kalemler.isEmpty() ? "" : Resimler.dosyaAdi(kalemler.get(0).getBesin().getAd());
+        return new HazirMenu(ad, sira, "Kendi hazırladığım menü", resim, kalemler);
+    }
+
+    /** Öğüne isim sorar ve favorilere ekler. */
+    private void ogunuFavorile(int sira) {
+        JTextField adAlani = Tema.alan(new JTextField(22));
+        JLabel uyari = Tema.etiket(" ", Tema.yazi(13), Tema.HATA);
+        GirisFiltresi.besinAdi(adAlani, "Menü adı", uyari);
+        JPanel form = Tema.dikey(Tema.formAlani("Bu menüye bir ad ver", adAlani), Tema.bosluk(6), uyari);
+        form.setPreferredSize(new Dimension(420, form.getPreferredSize().height));
+        while (Pencere.icerikGoster(this, "Favorilere ekle", form, "Kaydet", true)) {
+            String ad = adAlani.getText().trim();
+            if (ad.isEmpty()) {
+                uyari.setText("Menü adı boş olamaz.");
+            } else if (oturum.getFavoriler().ekle(ogunuMenuyeCevir(sira, ad))) {
+                uygulama.kaydet(ad + " favorilerine eklendi");
+                return;
+            } else {
+                uyari.setText("Bu öğünde aynı isimde bir favorin var.");
+            }
         }
     }
 
-    private void otomatikOner() {
-        onerici.menuOner(menu, kullanici.gunlukKaloriIhtiyaci());
-        menuyuGoster();
+    // ---------------- GÜN VE HAFTA İŞLERİ ----------------
+
+    private void degisti(String mesaj) {
+        yenile();
+        uygulama.kaydet(mesaj);
     }
 
-    private void temizle() {
-        menu.temizle();
-        menuyuGoster();
+    private boolean onayla(String soru) {
+        return Pencere.onayla(this, "Emin misin?", soru, "Devam et");
     }
 
-    private void kaydet() {
-        try {
-            menu.dosyayaKaydet(menuDosyasi);
-            JOptionPane.showMessageDialog(this, "Menü kaydedildi: " + menuDosyasi);
-        } catch (IOException e) {
-            hataGoster("Menü kaydedilemedi: " + e.getMessage());
+    private void gunuDoldur() {
+        if (gun().toplamKalori() > 0 && !onayla("Bu günün menüsü silinip yeni bir öneri hazırlanacak.")) return;
+        onerici.menuOner(gun(), hedef());
+        degisti(HaftalikPlan.GUNLER[seciliGun] + " için menü önerildi");
+    }
+
+    private void haftayiDoldur() {
+        if (oturum.getPlan().toplamKalori() > 0
+                && !onayla("Haftadaki bütün menüler silinip yeniden doldurulacak.")) return;
+        oturum.getPlan().otomatikDoldur(onerici, hedef());
+        degisti("Yedi günün menüsü hazır");
+    }
+
+    private void gunuTemizle() {
+        if (gun().toplamKalori() == 0 || !onayla("Bu günün bütün öğünleri silinecek.")) return;
+        gun().temizle();
+        degisti(HaftalikPlan.GUNLER[seciliGun] + " temizlendi");
+    }
+
+    private void gunuAlacaklaraEkle() {
+        AlisverisListesi liste = new AlisverisListesi();
+        liste.olustur(gun()); // KRİTER 9 - Overloading: günlük menü alan hali
+        alacaklaraEkle(liste, "Bu gün boş, önce besin ekle.");
+    }
+
+    private void haftayiAlacaklaraEkle() {
+        AlisverisListesi liste = new AlisverisListesi();
+        liste.olustur(oturum.getPlan()); // KRİTER 9 - Overloading: haftalık plan alan hali
+        alacaklaraEkle(liste, "Haftan boş, önce menünü hazırla.");
+    }
+
+    private void alacaklaraEkle(AlisverisListesi liste, String bosMesaji) {
+        if (liste.getKalemler().isEmpty()) {
+            Tema.hataGoster(this, bosMesaji);
+            return;
         }
+        oturum.getAlacaklar().ekle(liste);
+        uygulama.kaydet(liste.getKalemler().size() + " besin alacaklarına eklendi");
     }
 
-    private void hataGoster(String mesaj) {
-        JOptionPane.showMessageDialog(this, mesaj, "Hata", JOptionPane.WARNING_MESSAGE);
-    }
+    /** Günün kalorisinin hedefe oranını gösteren ince çubuk. */
+    private static class HedefCubugu extends JComponent {
+        private double oran;
+        private boolean uygun;
 
-    /** Profil değişince AnaPencere bu metodu çağırır. */
-    public void menuyuGoster() {
-        StringBuilder sb = new StringBuilder();
-        for (Ogun o : menu.getOgunler()) {
-            sb.append("== ").append(o.getAd()).append(" ==\n");
-            for (OgunKalemi k : o.getKalemler()) sb.append("  • ").append(k).append('\n');
-            sb.append('\n');
+        HedefCubugu() { setPreferredSize(new Dimension(100, 8)); }
+
+        void goster(double oran, boolean uygun) {
+            this.oran = Math.min(1, oran);
+            this.uygun = uygun;
+            repaint();
         }
-        sb.append("------------------------------------------\n");
-        sb.append(menu.ozet(kullanici.gunlukKaloriIhtiyaci()));
-        menuAlani.setText(sb.toString());
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = Tema.yumusak(g);
+            g2.setColor(Tema.ANA_ACIK);
+            g2.fillRoundRect(0, 0, getWidth(), 8, 8, 8);
+            g2.setColor(uygun ? Tema.ANA : Tema.VURGU);
+            g2.fillRoundRect(0, 0, (int) (getWidth() * oran), 8, 8, 8);
+            g2.dispose();
+        }
     }
 }

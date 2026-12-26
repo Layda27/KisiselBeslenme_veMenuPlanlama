@@ -2,26 +2,23 @@ package veri;
 
 import model.Besin;
 import model.Kaydedilebilir;
+import model.MetinDosyasi;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Locale;
 
 /**
  * Bütün besinleri tutan depo.
- * Sorumlu: 2. Kişi (Besin ve Dosya İşlemleri)
  *
  * KRİTER 5  - Veriler ArrayList'te tutulur ve dosyaya kaydedilir.
  * KRİTER 12 - Kaydedilebilir interface'ini uygular.
- * KRİTER 14 - Dosya okurken hatalı satırlar try-catch ile atlanır.
+ * KRİTER 14 - Hatalı satırlar MetinDosyasi içindeki try-catch ile atlanır.
  */
 public class BesinDeposu implements Kaydedilebilir {
+
+    private static final Locale TR = Locale.forLanguageTag("tr-TR"); // I -> ı, İ -> i doğru çevrilsin
 
     private ArrayList<Besin> besinler;
 
@@ -43,13 +40,8 @@ public class BesinDeposu implements Kaydedilebilir {
 
     /** Besinleri Türkçe alfabeye göre sıralar (ç, ğ, ı, ö, ş, ü doğru yerde olsun diye Collator). */
     public void sirala() {
-        Collator tr = Collator.getInstance(Locale.forLanguageTag("tr-TR"));
+        Collator tr = Collator.getInstance(TR);
         besinler.sort((a, b) -> tr.compare(a.getAd(), b.getAd()));
-    }
-
-    public boolean sil(String ad) {
-        Besin b = bul(ad);
-        return b != null && besinler.remove(b);
     }
 
     /** Adı tam eşleşen besini döndürür, yoksa null. */
@@ -63,9 +55,9 @@ public class BesinDeposu implements Kaydedilebilir {
     /** Adında aranan kelime geçen besinler. */
     public ArrayList<Besin> ara(String kelime) {
         ArrayList<Besin> sonuc = new ArrayList<>();
-        String k = kelime.toLowerCase();
+        String k = kelime.toLowerCase(TR);
         for (Besin b : besinler) {
-            if (b.getAd().toLowerCase().contains(k)) sonuc.add(b);
+            if (b.getAd().toLowerCase(TR).contains(k)) sonuc.add(b);
         }
         return sonuc;
     }
@@ -74,15 +66,6 @@ public class BesinDeposu implements Kaydedilebilir {
         ArrayList<Besin> sonuc = new ArrayList<>();
         for (Besin b : besinler) {
             if (b.getKategori().equalsIgnoreCase(kategori)) sonuc.add(b);
-        }
-        return sonuc;
-    }
-
-    /** Kalorisi [min, max] aralığında olan besinler (100 g için). */
-    public ArrayList<Besin> kaloriAraliginda(double min, double max) {
-        ArrayList<Besin> sonuc = new ArrayList<>();
-        for (Besin b : besinler) {
-            if (b.getKalori() >= min && b.getKalori() <= max) sonuc.add(b);
         }
         return sonuc;
     }
@@ -105,30 +88,16 @@ public class BesinDeposu implements Kaydedilebilir {
 
     @Override
     public void dosyayaKaydet(String dosyaYolu) throws IOException {
-        try (PrintWriter pw = new PrintWriter(Files.newBufferedWriter(Paths.get(dosyaYolu), StandardCharsets.UTF_8))) {
-            pw.println("# ad;kategori;kalori;protein;karbonhidrat;yag  (100 g için)");
-            for (Besin b : besinler) {
-                pw.println(b.csvSatiri());
-            }
-        }
+        ArrayList<String> satirlar = new ArrayList<>();
+        satirlar.add("# ad;kategori;kalori;protein;karbonhidrat;yag  (100 g için)");
+        for (Besin b : besinler) satirlar.add(b.csvSatiri());
+        MetinDosyasi.yaz(dosyaYolu, satirlar);
     }
 
     @Override
     public void dosyadanOku(String dosyaYolu) throws IOException {
         besinler.clear();
-        try (BufferedReader br = Files.newBufferedReader(Paths.get(dosyaYolu), StandardCharsets.UTF_8)) {
-            String satir;
-            int satirNo = 0;
-            while ((satir = br.readLine()) != null) {
-                satirNo++;
-                if (satir.isBlank() || satir.startsWith("#")) continue;
-                try {
-                    ekle(Besin.csvSatirindanOlustur(satir));
-                } catch (IllegalArgumentException e) { // NumberFormatException da bunun alt sınıfı
-                    System.err.println("Satır " + satirNo + " atlandı: " + e.getMessage());
-                }
-            }
-        }
+        MetinDosyasi.oku(dosyaYolu, satir -> ekle(Besin.csvSatirindanOlustur(satir)));
         sirala();
     }
 }

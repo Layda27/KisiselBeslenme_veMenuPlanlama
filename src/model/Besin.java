@@ -2,28 +2,27 @@ package model;
 
 /**
  * Bir besini temsil eder. Değerler 100 gram içindir.
- * Sorumlu: 2. Kişi (Besin ve Dosya İşlemleri)
  *
- * KRİTER 7 - Encapsulation: Bütün alanlar private, erişim getter/setter ile.
+ * KRİTER 7 - Encapsulation: Bütün alanlar private, erişim getter ile.
  * KRİTER 6 - Constructor + KRİTER 9 - Overloading: 3 farklı constructor var.
  */
 public class Besin {
 
-    private String ad;
-    private String kategori;      // Örn: Kahvaltılık, Et, Sebze, Meyve, Tahıl, Süt Ürünü, Atıştırmalık
-    private double kalori;        // kcal / 100 g
-    private double protein;       // g / 100 g
-    private double karbonhidrat;  // g / 100 g
-    private double yag;           // g / 100 g
+    private final String ad;
+    private final String kategori;      // Örn: Kahvaltılık, Et, Sebze, Meyve, Tahıl, Süt Ürünü, Atıştırmalık
+    private final double kalori;        // kcal / 100 g
+    private final double protein;       // g / 100 g
+    private final double karbonhidrat;  // g / 100 g
+    private final double yag;           // g / 100 g
 
     // KRİTER 6 + 9: Tam constructor
     public Besin(String ad, String kategori, double kalori, double protein, double karbonhidrat, double yag) {
         this.ad = ad;
         this.kategori = kategori;
-        this.kalori = kalori;
-        this.protein = protein;
-        this.karbonhidrat = karbonhidrat;
-        this.yag = yag;
+        this.kalori = kontrolEt("Kalori", kalori);
+        this.protein = kontrolEt("Protein", protein);
+        this.karbonhidrat = kontrolEt("Karbonhidrat", karbonhidrat);
+        this.yag = kontrolEt("Yağ", yag);
     }
 
     // KRİTER 9 - Constructor overloading: Sadece ad, kategori ve kalori bilinirse
@@ -72,25 +71,17 @@ public class Besin {
         return ad + " (" + (int) kalori + " kcal/100g)";
     }
 
-    // ----- Getter / Setter (KRİTER 7) -----
-    public String getAd() { return ad; }
-    public void setAd(String ad) { this.ad = ad; }
-
-    public String getKategori() { return kategori; }
-    public void setKategori(String kategori) { this.kategori = kategori; }
-
-    public double getKalori() { return kalori; }
-    public void setKalori(double kalori) {
-        if (kalori < 0) throw new IllegalArgumentException("Kalori negatif olamaz");
-        this.kalori = kalori;
+    /** KRİTER 7 - Encapsulation: Alanlara hatalı değer girmesini engeller. */
+    private static double kontrolEt(String alan, double deger) {
+        if (!Double.isFinite(deger) || deger < 0) throw new IllegalArgumentException(alan + " negatif olamaz");
+        return deger;
     }
 
+    // ----- Getter'lar (KRİTER 7): besin oluşturulduktan sonra değişmediği için setter yok -----
+    public String getAd() { return ad; }
+    public String getKategori() { return kategori; }
+    public double getKalori() { return kalori; }
     public double getProtein() { return protein; }
-    public void setProtein(double protein) { this.protein = protein; }
-
     public double getKarbonhidrat() { return karbonhidrat; }
-    public void setKarbonhidrat(double karbonhidrat) { this.karbonhidrat = karbonhidrat; }
-
     public double getYag() { return yag; }
-    public void setYag(double yag) { this.yag = yag; }
 }

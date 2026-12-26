@@ -6,7 +6,6 @@ import java.util.ArrayList;
 
 /**
  * Bütün öğünlerin ortak atası.
- * Sorumlu: 4. Kişi (Öğün ve Menü)
  *
  * KRİTER 11 - Abstract Class: Ogun'dan doğrudan nesne oluşturulamaz,
  *             sadece Kahvalti, OgleYemegi, AksamYemegi, AraOgun oluşturulur.
@@ -30,6 +29,9 @@ public abstract class Ogun implements Hesaplanabilir {
      * KRİTER 10: Alt sınıflarda override ediliyor.
      */
     public abstract double kaloriPayi();
+
+    /** Otomatik menü önerisinde bu öğüne konacak besin sayısı. */
+    public abstract int onerilenBesinSayisi();
 
     /** Günlük ihtiyaca göre bu öğün için hedef kalori. */
     public double hedefKalori(double gunlukKalori) {
@@ -62,23 +64,23 @@ public abstract class Ogun implements Hesaplanabilir {
         kalemler.clear();
     }
 
+    // Aynı öğünde aynı besinin tekrarını engellemek için
+    public boolean iceriyorMu(Besin besin) {
+        for (OgunKalemi k : kalemler) {
+            if (k.getBesin() == besin) return true;
+        }
+        return false;
+    }
+
     // KRİTER 12: Interface metotlarının gövdesi
     @Override
     public double toplamKalori() {
-        double toplam = 0;
-        for (OgunKalemi k : kalemler) {
-            toplam += k.kalori();
-        }
-        return toplam;
+        return Hesaplanabilir.topla(kalemler, Hesaplanabilir::toplamKalori);
     }
 
     @Override
     public double toplamProtein() {
-        double toplam = 0;
-        for (OgunKalemi k : kalemler) {
-            toplam += k.protein();
-        }
-        return toplam;
+        return Hesaplanabilir.topla(kalemler, Hesaplanabilir::toplamProtein);
     }
 
     public String getAd() { return ad; }

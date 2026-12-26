@@ -3,9 +3,8 @@ package model;
 import java.io.IOException;
 
 /**
- * Dosyaya kaydedilip dosyadan okunabilen sınıflar bu interface'i uygular
- * (BesinDeposu, GunlukMenu).
- * Sorumlu: 2. Kişi (Besin ve Dosya İşlemleri)
+ * Dosyaya kaydedilip dosyadan okunabilen sınıflar bu interface'i uygular:
+ * Kullanici, OlcumGecmisi, HaftalikPlan, AlacakListesi, BesinDeposu, MenuDeposu ve HesapDeposu.
  *
  * KRİTER 12 - Interface
  * KRİTER 5  - Verilerin dosya sisteminde saklanması

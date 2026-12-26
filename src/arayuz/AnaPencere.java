@@ -1,50 +1,62 @@
 package arayuz;
 
-import model.GunlukMenu;
-import model.Kullanici;
 import veri.BesinDeposu;
+import veri.HesapDeposu;
+import veri.MenuDeposu;
+import veri.Oturum;
 
 import javax.swing.*;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.io.IOException;
+import java.awt.*;
 
 /**
- * Uygulamanın ana penceresi: sekmeler halinde Profil ve Menü ekranları.
- * Sorumlu: 5. Kişi (Arayüz)
+ * Programın penceresi. Üç ekran arasında geçiş yapar:
+ * misafir ana sayfası, giriş / üyelik ve uygulamanın kendisi.
  *
- * KRİTER 8  - Inheritance: JFrame'den türetildi.
- * KRİTER 15 - Arayüz tasarımı
+ * KRİTER 8 - Inheritance: JFrame'den türetildi. KRİTER 15 - Arayüz tasarımı
  */
 public class AnaPencere extends JFrame {
 
-    public AnaPencere(BesinDeposu depo, Kullanici kullanici, GunlukMenu menu,
-                      String profilDosyasi, String menuDosyasi) {
-        super("Kişisel Beslenme ve Menü Planlama");
+    private final BesinDeposu besinler;
+    private final MenuDeposu hazirMenuler;
+    private final HesapDeposu hesaplar;
+    private final String besinDosyasi;
 
-        MenuPaneli menuPaneli = new MenuPaneli(depo, menu, kullanici, menuDosyasi);
-        ProfilPaneli profilPaneli = new ProfilPaneli(kullanici, menuPaneli::menuyuGoster);
+    public AnaPencere(BesinDeposu besinler, MenuDeposu hazirMenuler, HesapDeposu hesaplar, String besinDosyasi) {
+        super("NutriMy - Kişisel Beslenme ve Menü Planlama");
+        this.besinler = besinler;
+        this.hazirMenuler = hazirMenuler;
+        this.hesaplar = hesaplar;
+        this.besinDosyasi = besinDosyasi;
 
-        JTabbedPane sekmeler = new JTabbedPane();
-        sekmeler.addTab("Profilim", profilPaneli);
-        sekmeler.addTab("Günlük Menü", menuPaneli);
-        add(sekmeler);
-
-        // Pencere kapanırken profili kaydet
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent e) {
-                try {
-                    kullanici.dosyayaKaydet(profilDosyasi);
-                } catch (IOException ex) {
-                    System.err.println("Profil kaydedilemedi: " + ex.getMessage());
-                }
-                System.exit(0);
-            }
-        });
-
-        setSize(1000, 560);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // her değişiklik anında kaydedildiği için çıkışta iş yok
+        setIconImage(Logo.simge(128));
+        if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
+            Taskbar.getTaskbar().setIconImage(Logo.simge(512)); // Mac'te Dock simgesi
+        }
+        setMinimumSize(new Dimension(1140, 720));
+        setSize(1280, 820);
         setLocationRelativeTo(null);
+        misafirEkraniniAc();
+    }
+
+    public void misafirEkraniniAc() {
+        goster(new KarsilamaPaneli(this, hazirMenuler));
+    }
+
+    /** @param mesaj başlığın altında gösterilecek açıklama, yoksa boş */
+    public void hesapEkraniniAc(boolean uyelik, String mesaj) {
+        goster(new HesapPaneli(this, hesaplar, besinler, uyelik, mesaj));
+    }
+
+    public void oturumuAc(Oturum oturum) {
+        goster(new UygulamaPaneli(this, oturum, besinler, hazirMenuler, besinDosyasi));
+    }
+
+    private void goster(JPanel ekran) {
+        setContentPane(ekran);
+        ekran.setFocusable(true);
+        SwingUtilities.invokeLater(ekran::requestFocusInWindow);
+        revalidate();
+        repaint();
     }
 }

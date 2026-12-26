@@ -11,13 +11,18 @@ import java.util.Random;
 
 /**
  * Kullanıcının hedef kalorisine göre otomatik menü önerir.
- * Sorumlu: 4. Kişi (Öğün ve Menü)
  *
  * Basit mantık: Her öğün için uygun kategorilerden rastgele besin seçip
  * öğünün hedef kalorisine yaklaşana kadar ekler.
- * TODO (4. Kişi): Algoritmayı geliştirin (protein dengesi, aynı besini tekrar etmeme vb.)
+ * Aynı öğünde aynı besin iki kez önerilmez.
  */
 public class MenuOnerici {
+
+    private static final double EN_AZ_GRAM = 30;
+    private static final double EN_COK_GRAM = 300;
+    /** Yüksek kalorili hedeflere ulaşabilmek için önerilen sayının üstüne eklenebilecek besin. */
+    private static final int EK_BESIN = 2;
+    private static final int EN_COK_DENEME = 50;
 
     private BesinDeposu depo;
     private Random rastgele;
@@ -38,7 +43,7 @@ public class MenuOnerici {
     /** Hangi öğüne hangi kategoriler uygun? */
     private String[] uygunKategoriler(Ogun ogun) {
         switch (ogun.getAd()) {
-            case "Kahvaltı":  return new String[]{"Kahvaltılık", "Süt Ürünü", "Tahıl", "Meyve"};
+            case "Kahvaltı":  return new String[]{"Kahvaltılık", "Süt Ürünü", "Meyve"};
             case "Ara Öğün":  return new String[]{"Meyve", "Atıştırmalık", "Süt Ürünü"};
             default:          return new String[]{"Et", "Sebze", "Tahıl", "Baklagil"};
         }
@@ -53,13 +58,21 @@ public class MenuOnerici {
         if (adaylar.isEmpty()) return;
 
         int deneme = 0;
-        while (ogun.toplamKalori() < hedef * 0.95 && deneme < 20) {
+
+        // KRİTER 13 - Polymorphism
+        while (ogun.toplamKalori() < hedef * 0.95
+                && ogun.getKalemler().size() < ogun.onerilenBesinSayisi() + EK_BESIN
+                && deneme < EN_COK_DENEME) {
             Besin b = adaylar.get(rastgele.nextInt(adaylar.size()));
-            double kalan = hedef - ogun.toplamKalori();
-            // Kalan kaloriyi doldurmak için gereken gram, en fazla 200 g
-            double gram = Math.min(200, Math.max(30, kalan / b.getKalori() * 100));
-            gram = Math.round(gram / 10.0) * 10; // 10'un katına yuvarla
             deneme++;
+            if (ogun.iceriyorMu(b)) continue;
+            // Kalan kalori, eklenecek besinlere paylaştırılır; öğün tek besinden oluşmasın
+            int kalanBesin = Math.max(1, ogun.onerilenBesinSayisi() - ogun.getKalemler().size());
+            double kalan = (hedef - ogun.toplamKalori()) / kalanBesin;
+            // Bu besinin payına düşen kalori için gereken gram, en az 30, en fazla 300 g
+            double gram = Math.min(EN_COK_GRAM, Math.max(EN_AZ_GRAM, kalan / b.getKalori() * 100));
+            gram = Math.round(gram / 10.0) * 10; // 10'un katına yuvarla
+
             // Hedefi %10'dan fazla aşacaksa bu besini atla, başkasını dene
             if (ogun.toplamKalori() + b.kaloriHesapla(gram) > hedef * 1.10) {
                 continue;

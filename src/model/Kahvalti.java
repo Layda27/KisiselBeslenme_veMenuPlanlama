@@ -2,7 +2,6 @@ package model;
 
 /**
  * Kahvaltı öğünü. Günlük kalorinin %25'i.
- * Sorumlu: 4. Kişi (Öğün ve Menü)
  *
  * KRİTER 8  - Inheritance: Ogun sınıfından türetildi (extends).
  * KRİTER 10 - Overriding: kaloriPayi() ve toString() eziliyor.
@@ -17,6 +16,11 @@ public class Kahvalti extends Ogun {
     @Override
     public double kaloriPayi() {
         return 0.25;
+    }
+
+    @Override
+    public int onerilenBesinSayisi() {
+        return 4;
     }
 
     @Override

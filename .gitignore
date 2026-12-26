@@ -12,3 +12,6 @@ veri/menu.txt
 
 # macOS
 .DS_Store
+
+# Üyelerin kişisel verileri ve şifre özetleri GitHub a gitmesin
+veri/kullanicilar/

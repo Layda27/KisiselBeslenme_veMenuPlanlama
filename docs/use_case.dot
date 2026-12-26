@@ -1,33 +1,11 @@
-digraph UseCase {
-  rankdir=LR; nodesep=0.3; ranksep=1.1;
-  node [fontname="DejaVu Sans" fontsize=11];
-  edge [fontname="DejaVu Sans" fontsize=9 arrowhead=none];
-
-  Kullanici [shape=none label=<<table border="0"><tr><td><font point-size="34">🧍</font></td></tr><tr><td><b>Kullanıcı</b></td></tr></table>>];
-  Dosya [shape=none label=<<table border="0"><tr><td><font point-size="34">🗄</font></td></tr><tr><td><b>Dosya Sistemi</b></td></tr></table>>];
-
-  subgraph cluster_sistem {
-    label=<<b>Kişisel Beslenme ve Menü Planlama Sistemi</b>>; fontname="DejaVu Sans"; style=rounded; color="#555555"; margin=18;
-    node [shape=ellipse style=filled fillcolor="#FFF7E6" color="#C08A2E" width=2.6];
-    UC1 [label="Profil oluştur / güncelle"];
-    UC2 [label="BMI ve günlük kalori\nihtiyacını görüntüle"];
-    UC3 [label="Besin ara / listele"];
-    UC4 [label="Öğüne besin ekle"];
-    UC5 [label="Otomatik menü önerisi al"];
-    UC6 [label="Günlük menü özetini\ngörüntüle"];
-    UC7 [label="Menüyü temizle"];
-    UC8 [label="Menüyü kaydet"];
-    UCa [label="Girdiyi doğrula", fillcolor="#F0F0F0", color="#888888"];
-    UCb [label="Kalori hesapla", fillcolor="#F0F0F0", color="#888888"];
-    UCc [label="Besinleri dosyadan yükle", fillcolor="#F0F0F0", color="#888888"];
-  }
-
-  Kullanici -> {UC1 UC2 UC3 UC4 UC5 UC6 UC7 UC8};
-  UC1 -> UCa [style=dashed arrowhead=vee label="«include»"];
-  UC4 -> UCa [style=dashed arrowhead=vee label="«include»"];
-  UC2 -> UCb [style=dashed arrowhead=vee label="«include»"];
-  UC5 -> UCb [style=dashed arrowhead=vee label="«include»"];
-  UC6 -> UCb [style=dashed arrowhead=vee label="«include»"];
-  UC3 -> UCc [style=dashed arrowhead=vee label="«include»"];
-  UC8 -> Dosya; UCc -> Dosya;
-}
+digraph U{rankdir=LR;nodesep=0.16;ranksep=1.0;node[fontname="DejaVu Sans" fontsize=12];edge[fontname="DejaVu Sans" fontsize=10 arrowhead=none];
+Misafir[shape=box style=rounded label="Misafir\n(üye olmayan)"];Uye[shape=box style=rounded label="Üye"];Dosya[shape=cylinder label="Dosya\nsistemi"];
+subgraph cluster_s{label=<<b>NutriMy</b>>;fontname="DejaVu Sans";fontsize=14;style=rounded;color="#555555";margin=16;
+node[shape=ellipse style=filled fillcolor="#E8F4E8" color="#2F8F63" width=3 height=0.45];
+u1[label="Sağlıklı menü önerilerine bak"];u2[label="Üye ol"];u3[label="Giriş yap"];
+u4[label="Haftalık menü hazırla"];u5[label="Otomatik menü önerisi al"];u6[label="Yeni besin ve fotoğraf ekle"];u7[label="Menüyü favorilere ekle"];u8[label="Alacaklar listesi oluştur"];u9[label="Haftalık kilo ve boy ölçümü gir"];u10[label="Gelişim grafiğini ve tabloyu gör"];u11[label="Profil bilgilerini güncelle"];
+node[fillcolor="#F0F0F0" color="#888888" width=2];d1[label="Girdiyi doğrula"];d2[label="Kalori ihtiyacını hesapla"];d3[label="Verileri kaydet"];}
+Misafir->{u1 u2 u3};Uye->{u1 u3 u4 u5 u6 u7 u8 u9 u10 u11};
+Uye->Misafir[arrowhead=onormal constraint=false];
+edge[style=dashed arrowhead=vee label="«include»"];u2->d1;u6->d1;u9->d1;u11->d1;u5->d2;u11->d2;u4->d3;u7->d3;u8->d3;u9->d3;
+d3->Dosya[style=solid arrowhead=none label=""];}
